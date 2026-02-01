@@ -7,63 +7,107 @@ if vim.g.loaded_resolve then
 end
 vim.g.loaded_resolve = true
 
--- Create user commands
-vim.api.nvim_create_user_command("ResolveNext", function()
-  require("resolve").next_conflict()
-end, { desc = "Navigate to next conflict" })
+local subcommands = {
+  next = { impl = function() require("resolve").next_conflict() end },
+  prev = { impl = function() require("resolve").prev_conflict() end },
+  ours = { impl = function() require("resolve").choose_ours() end },
+  theirs = { impl = function() require("resolve").choose_theirs() end },
+  both = {
+    impl = function(args)
+      if args[1] == "theirs" then
+        require("resolve").choose_both_reverse()
+      else
+        require("resolve").choose_both()
+      end
+    end,
+    complete = function() return { "ours", "theirs" } end,
+  },
+  base = { impl = function() require("resolve").choose_base() end },
+  none = { impl = function() require("resolve").choose_none() end },
+  list = { impl = function() require("resolve").list_conflicts() end },
+  detect = { impl = function() require("resolve").detect_conflicts() end },
+  diff = {
+    impl = function(args)
+      local resolve = require("resolve")
+      if #args == 0 then
+        resolve.show_diff_both()
+      elseif #args == 1 then
+        if args[1] == "ours" then
+          resolve.show_diff_ours()
+        elseif args[1] == "theirs" then
+          resolve.show_diff_theirs()
+        else
+          vim.notify("Unknown diff target: " .. args[1], vim.log.levels.ERROR)
+        end
+      elseif #args == 2 then
+        if args[1] == "ours" and args[2] == "theirs" then
+          resolve.show_diff_ours_vs_theirs()
+        elseif args[1] == "theirs" and args[2] == "ours" then
+          resolve.show_diff_theirs_vs_ours()
+        else
+          vim.notify("Invalid diff comparison: " .. args[1] .. " " .. args[2], vim.log.levels.ERROR)
+        end
+      else
+        vim.notify("Too many arguments for diff", vim.log.levels.ERROR)
+      end
+    end,
+    complete = function(args)
+      if #args == 0 then
+        return { "ours", "theirs" }
+      elseif #args == 1 then
+        if args[1] == "ours" then
+          return { "theirs" }
+        elseif args[1] == "theirs" then
+          return { "ours" }
+        end
+      end
+      return {}
+    end,
+  },
+}
 
-vim.api.nvim_create_user_command("ResolvePrev", function()
-  require("resolve").prev_conflict()
-end, { desc = "Navigate to previous conflict" })
+local subcommand_names = vim.tbl_keys(subcommands)
+table.sort(subcommand_names)
 
-vim.api.nvim_create_user_command("ResolveOurs", function()
-  require("resolve").choose_ours()
-end, { desc = "Choose ours version" })
+local function complete(_, cmdline, _)
+  local parts = vim.split(cmdline, "%s+", { trimempty = true })
+  table.remove(parts, 1)
 
-vim.api.nvim_create_user_command("ResolveTheirs", function()
-  require("resolve").choose_theirs()
-end, { desc = "Choose theirs version" })
+  if #parts == 0 then
+    return subcommand_names
+  end
 
-vim.api.nvim_create_user_command("ResolveBoth", function()
-  require("resolve").choose_both()
-end, { desc = "Choose both versions" })
+  local subcmd = parts[1]
+  local sub = subcommands[subcmd]
 
-vim.api.nvim_create_user_command("ResolveBothReverse", function()
-  require("resolve").choose_both_reverse()
-end, { desc = "Choose both versions (reverse order)" })
+  if not sub then
+    return vim.tbl_filter(function(name)
+      return name:find("^" .. vim.pesc(subcmd))
+    end, subcommand_names)
+  end
 
-vim.api.nvim_create_user_command("ResolveBase", function()
-  require("resolve").choose_base()
-end, { desc = "Choose base/ancestor version (diff3 only)" })
+  if sub.complete then
+    local args = { unpack(parts, 2) }
+    return sub.complete(args)
+  end
 
-vim.api.nvim_create_user_command("ResolveNone", function()
-  require("resolve").choose_none()
-end, { desc = "Choose neither version" })
+  return {}
+end
 
-vim.api.nvim_create_user_command("ResolveList", function()
-  require("resolve").list_conflicts()
-end, { desc = "List all conflicts in quickfix" })
+vim.api.nvim_create_user_command("Resolve", function(opts)
+  local args = opts.fargs
+  local subcmd = args[1] or "detect"
+  local sub = subcommands[subcmd]
 
-vim.api.nvim_create_user_command("ResolveDetect", function()
-  require("resolve").detect_conflicts()
-end, { desc = "Manually detect conflicts" })
+  if not sub then
+    vim.notify("Unknown subcommand: " .. subcmd, vim.log.levels.ERROR)
+    return
+  end
 
-vim.api.nvim_create_user_command("ResolveDiffOurs", function()
-  require("resolve").show_diff_ours()
-end, { desc = "Show diff of ours changes from base in floating window" })
-
-vim.api.nvim_create_user_command("ResolveDiffTheirs", function()
-  require("resolve").show_diff_theirs()
-end, { desc = "Show diff of theirs changes from base in floating window" })
-
-vim.api.nvim_create_user_command("ResolveDiffBoth", function()
-  require("resolve").show_diff_both()
-end, { desc = "Show both diffs in floating window" })
-
-vim.api.nvim_create_user_command("ResolveDiffOursTheirs", function()
-  require("resolve").show_diff_ours_vs_theirs()
-end, { desc = "Show diff between ours and theirs in floating window" })
-
-vim.api.nvim_create_user_command("ResolveDiffTheirsOurs", function()
-  require("resolve").show_diff_theirs_vs_ours()
-end, { desc = "Show diff between theirs and ours in floating window" })
+  local subargs = { unpack(args, 2) }
+  sub.impl(subargs)
+end, {
+  nargs = "*",
+  complete = complete,
+  desc = "Resolve merge conflicts",
+})
