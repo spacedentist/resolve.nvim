@@ -9,11 +9,6 @@ local config = {
     ancestor = "^|||||||+",   -- Start of ancestor/base section (diff3)
     separator = "^=======+$", -- Separator between sections
   },
-  virtual_text = {
-    ours = "<<<<<<< (Current changes)",
-    theirs = ">>>>>>> (Incoming changes)",
-    ancestor = "||||||| (Ancestor)",
-  },
   -- Keymaps (set to false to disable default keymaps)
   default_keymaps = true,
   -- Labels for diff view window titles
@@ -530,8 +525,6 @@ function M.highlight_conflicts(conflicts)
     vim.api.nvim_buf_set_extmark(bufnr, ns_id, conflict.ours_start - 1, 0, {
       end_col = 0,
       end_row = conflict.ours_start,
-      virt_text = { { config.virtual_text.ours, "ResolveOursMarker" } },
-      virt_text_pos = 'overlay',
       hl_group = "ResolveOursMarker",
       hl_eol = true,
     })
@@ -541,8 +534,6 @@ function M.highlight_conflicts(conflicts)
       vim.api.nvim_buf_set_extmark(bufnr, ns_id, conflict.ancestor - 1, 0, {
         end_col = 0,
         end_row = conflict.ancestor,
-        virt_text = { { config.virtual_text.ancestor, "ResolveAncestorMarker" } },
-        virt_text_pos = 'overlay',
         hl_group = "ResolveAncestorMarker",
         hl_eol = true,
       })
@@ -560,8 +551,6 @@ function M.highlight_conflicts(conflicts)
     vim.api.nvim_buf_set_extmark(bufnr, ns_id, conflict.theirs_end - 1, 0, {
       end_col = 0,
       end_row = conflict.theirs_end,
-      virt_text = { { config.virtual_text.theirs, "ResolveTheirsMarker" } },
-      virt_text_pos = 'overlay',
       hl_group = "ResolveTheirsMarker",
       hl_eol = true,
     })
