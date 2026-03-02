@@ -674,12 +674,14 @@ end
 --- @param file2 string Second file path
 --- @return string Command to run
 local function get_diff_command(file1, file2)
+  local is_light = vim.o.background == "light"
   -- Use diff with huge context (effectively unlimited) piped through delta for nice formatting
   -- delta provides intra-line highlighting and clean output with no headers
   return string.format(
-    "diff --color=always -U1000000 %s %s | delta --no-gitconfig --keep-plus-minus-markers --file-style=omit --hunk-header-style=omit",
+    "diff --color=always -U1000000 %s %s | delta --no-gitconfig --keep-plus-minus-markers --file-style=omit --hunk-header-style=omit %s",
     vim.fn.shellescape(file1),
-    vim.fn.shellescape(file2)
+    vim.fn.shellescape(file2),
+    is_light and "--light" or "--dark"
   )
 end
 
