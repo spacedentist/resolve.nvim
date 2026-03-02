@@ -426,7 +426,7 @@ function M.detect_conflicts(bufnr, silent)
 
   if #conflicts > 0 then
     if not silent then
-      vim.notify_once(string.format("Found %d conflict(s)", #conflicts), vim.log.levels.INFO)
+      vim.notify(string.format("Found %d conflict(s)", #conflicts), vim.log.levels.INFO)
     end
     M.highlight_conflicts(conflicts)
 
@@ -442,7 +442,7 @@ function M.detect_conflicts(bufnr, silent)
     if config.on_conflict_detected then
       local ok, err = pcall(config.on_conflict_detected, { bufnr = bufnr, conflicts = conflicts })
       if not ok then
-        vim.notify_once("Error in on_conflict_detected hook: " .. tostring(err), vim.log.levels.ERROR)
+        vim.notify("Error in on_conflict_detected hook: " .. tostring(err), vim.log.levels.ERROR)
       end
     end
   else
@@ -615,7 +615,7 @@ function M.next_conflict()
     end
   end
 
-  vim.notify_once("No more conflicts", vim.log.levels.INFO)
+  vim.notify("No more conflicts", vim.log.levels.INFO)
 end
 
 --- Navigate to the previous conflict
@@ -650,14 +650,14 @@ function M.prev_conflict()
     end
   end
 
-  vim.notify_once("No previous conflicts", vim.log.levels.INFO)
+  vim.notify("No previous conflicts", vim.log.levels.INFO)
 end
 
 --- Choose "ours" version of the conflict
 function M.choose_ours()
   local conflict = get_current_conflict()
   if not conflict then
-    vim.notify_once("Not in a conflict", vim.log.levels.WARN)
+    vim.notify("Not in a conflict", vim.log.levels.WARN)
     return
   end
 
@@ -677,7 +677,7 @@ end
 function M.choose_theirs()
   local conflict = get_current_conflict()
   if not conflict then
-    vim.notify_once("Not in a conflict", vim.log.levels.WARN)
+    vim.notify("Not in a conflict", vim.log.levels.WARN)
     return
   end
 
@@ -695,7 +695,7 @@ end
 function M.choose_both()
   local conflict = get_current_conflict()
   if not conflict then
-    vim.notify_once("Not in a conflict", vim.log.levels.WARN)
+    vim.notify("Not in a conflict", vim.log.levels.WARN)
     return
   end
 
@@ -723,7 +723,7 @@ end
 function M.choose_both_reverse()
   local conflict = get_current_conflict()
   if not conflict then
-    vim.notify_once("Not in a conflict", vim.log.levels.WARN)
+    vim.notify("Not in a conflict", vim.log.levels.WARN)
     return
   end
 
@@ -751,7 +751,7 @@ end
 function M.choose_none()
   local conflict = get_current_conflict()
   if not conflict then
-    vim.notify_once("Not in a conflict", vim.log.levels.WARN)
+    vim.notify("Not in a conflict", vim.log.levels.WARN)
     return
   end
 
@@ -767,12 +767,12 @@ end
 function M.choose_base()
   local conflict = get_current_conflict()
   if not conflict then
-    vim.notify_once("Not in a conflict", vim.log.levels.WARN)
+    vim.notify("Not in a conflict", vim.log.levels.WARN)
     return
   end
 
   if not conflict.ancestor then
-    vim.notify_once("No base version available (not a diff3-style conflict)", vim.log.levels.WARN)
+    vim.notify("No base version available (not a diff3-style conflict)", vim.log.levels.WARN)
     return
   end
 
@@ -791,7 +791,7 @@ function M.list_conflicts()
   local conflicts = scan_conflicts()
 
   if #conflicts == 0 then
-    vim.notify_once("No conflicts found", vim.log.levels.INFO)
+    vim.notify("No conflicts found", vim.log.levels.INFO)
     return
   end
 
@@ -911,13 +911,13 @@ end
 local function show_diff_internal(show_base_ours, show_base_theirs, show_ours_theirs, show_theirs_ours)
   local conflict = get_current_conflict()
   if not conflict then
-    vim.notify_once("Not in a conflict", vim.log.levels.WARN)
+    vim.notify("Not in a conflict", vim.log.levels.WARN)
     return
   end
 
   -- Check if we need diff3 (base comparisons require ancestor)
   if (show_base_ours or show_base_theirs) and not conflict.ancestor then
-    vim.notify_once("Not a diff3-style conflict (no base version)", vim.log.levels.WARN)
+    vim.notify("Not a diff3-style conflict (no base version)", vim.log.levels.WARN)
     return
   end
 
